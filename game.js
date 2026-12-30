@@ -35,7 +35,7 @@ function flip(){ // планшет повернули: поворачиваем 
   const c0=cols,m=i=>(i%c0)*rows+Math.floor(i/c0),L=[]; links.forEach((l,i)=>L[m(i)]=l.map(m)); links=L; const all=[G.shark,...G.fish,...G.jelly,...G.urchin,...(target?[target]:[])]; for(const o of all){[o.x,o.y]=[o.y,o.x];if(o.a!==undefined)o.a=Math.PI/2-o.a;if(o.from!==undefined){o.from=m(o.from);o.to=m(o.to)}} [cols,rows]=[rows,cols]; wallsUp(); }
 const bfs=f=>{const d=Array(cols*rows).fill(99),q=[f];d[f]=0;for(const c of q)for(const k of links[c])if(d[k]===99){d[k]=d[c]+1;q.push(k)}return d};
 const nearest=(w,x,y)=>{const [a,b,c,d]=w,t=Math.max(0,Math.min(1,(x-a)*(c-a)+(y-b)*(d-b)));return[a+(c-a)*t,b+(d-b)*t]};
-function clear(x,y,X,Y){ const n=Math.ceil(Math.hypot(X-x,Y-y)/.1)||1; for(let i=1;i<=n;i++){const px=x+(X-x)*i/n,py=y+(Y-y)*i/n;for(const w of walls){const q=nearest(w,px,py);if(Math.hypot(q[0]-px,q[1]-py)<WALL+BODY-.03)return false}}return true }
+function clear(x,y,X,Y){ const n=Math.ceil(Math.hypot(X-x,Y-y)/.1)||1; for(let i=1;i<=n;i++){const px=x+(X-x)*i/n,py=y+(Y-y)*i/n;for(const w of walls){const a=w[0],b=w[1],c=w[2],d=w[3],t=Math.max(0,Math.min(1,(px-a)*(c-a)+(py-b)*(d-b))),dx=a+(c-a)*t-px,dy=b+(d-b)*t-py;if(dx*dx+dy*dy<.09)return false}}return true }
 
 function setup(lv){ const L=LEVELS[lv]; G.lv=lv;G.lives=LIVES;G.hurt=G.shake=G.won=G.shield=G.cool=G.bump=0;target=null;keys={};pops.length=0; for(const o of[...G.fish,...G.jelly,...G.urchin])ACT.remove(o.m); makeMaze(L.cells);
   const s=Math.floor(rows/2)*cols+Math.floor(cols/2), d=bfs(s), all=mix([...d.keys()].filter(i=>i!==s)), far=all.filter(i=>d[i]>1);
@@ -72,15 +72,17 @@ function fit(){ const W=innerWidth,H=innerHeight; cam.clearViewOffset(); cam.asp
   { cam.fov=30; const top=1-2*84/H,DIR=v3(0,Math.cos(TILT),Math.sin(TILT)),pts=[],pl=(D,z)=>{cam.position.set(cols/2,0,rows/2+z).addScaledVector(DIR,D);cam.lookAt(cols/2,0,rows/2+z);cam.updateProjectionMatrix();cam.updateMatrixWorld()}; for(const x of[-.2,cols+.2])for(const z of[-.2,rows+.2])for(const y of[0,WH+.12])pts.push(v3(x,y,z));
     let lo=3,hi=70,z=0; for(let k=0;k<24;k++){const D=(lo+hi)/2;let a=-4,b=4,y0,y1,xm;for(let n=0;n<14;n++){z=(a+b)/2;pl(D,z);y0=9;y1=-9;xm=0;for(const p of pts){const q=p.clone().project(cam);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);xm=Math.max(xm,Math.abs(q.x))}(y0+1>top-y1)?b=z:a=z}(y1<=top&&y0>=-.97&&xm<=.97)?hi=D:lo=D} pl(hi,z); }
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
-const STEPS=[[1.6,4],[1.3,4],[1,4],[.85,2],[.7,0]]; let qi=navigator.maxTouchPoints>1?1:0,acc=[],warm=0,wantUp=false,prevM=0,good=0,ceil=0,autoQ=!Q.has('q'); try{const q=localStorage.sharkQ4;if(q!==undefined&&STEPS[+q])qi=+q}catch{} if(Q.has('q'))qi=+Q.get('q');
-function setQ(i,save){ qi=i;const [pr,ms]=STEPS[i];R.setPixelRatio(Math.min(pr,Math.max(1,devicePixelRatio||1)));R.setSize(innerWidth,innerHeight,false);P.sizeFrame(cv.width,cv.height,ms);acc=[];warm=20;if(save)try{localStorage.sharkQ4=i}catch{} }
-function watch(ms){ if(!autoQ||BK.on||G.mode==='load'||G.scene==='menu')return;if(warm-->0||ms>400)return;acc.push(ms);if(acc.length<40)return;const m=acc.sort((a,b)=>a-b)[20];acc=[];
-  if(m>24&&qi<STEPS.length-1){good=0;if(m>31&&m<36&&prevM>31&&prevM<36){autoQ=false;setQ(Math.max(0,qi-1));return} prevM=m;ceil=qi+1;setQ(qi+(m>45&&qi<STEPS.length-2?2:1),true)} // iPad в режиме экономии сам держит 30 кадров: тогда качество не трогаем
-  else{prevM=0;if(m<18&&++good>=4&&qi>ceil){good=0;wantUp=true}} } // чётче станет со следующего уровня
+const STEPS=[[1.6,4],[1.3,4],[1,4],[.85,2],[.7,0],[.55,0]]; let qi=1,acc=[],warm=0,wantUp=false,trial=false,good=0,ceil=0,autoQ=!Q.has('q'); try{const q=localStorage.sharkQ5;if(q!==undefined&&STEPS[+q])qi=+q}catch{} if(Q.has('q'))qi=+Q.get('q');
+function setQ(i,save){ qi=i;const [pr,ms]=STEPS[i];R.setPixelRatio(Math.min(pr,Math.max(1,devicePixelRatio||1)));R.setSize(innerWidth,innerHeight,false);P.sizeFrame(cv.width,cv.height,ms);acc=[];warm=8;if(save)try{localStorage.sharkQ5=i}catch{} }
+function watch(ms){ if(!autoQ||BK.on||G.mode==='load'||G.scene==='menu')return;if(warm-->0||ms>400)return;acc.push(ms);if(acc.length<24)return;const m=acc.sort((a,b)=>a-b)[12];acc=[];
+  if(trial){autoQ=false;if(m>36)setQ(STEPS.length-1);return} // проба не удалась: остаёмся на самой лёгкой
+  if(m>21&&qi<STEPS.length-1){good=0;ceil=qi+1;setQ(Math.min(STEPS.length-1,qi+(m>60?3:m>38?2:1)),true)}
+  else if(m>31&&m<36){trial=true;setQ(3)} // самая лёгкая картинка даёт ровно 30 кадров: похоже на экономию заряда, пробуем чётче
+  else{if(m<18&&++good>=4&&qi>ceil){good=0;wantUp=true}} } // чётче станет со следующего уровня
 
 // ---------- сцена: построить и запечь ----------
-let bakeT=0; const bake=()=>{ if(G.scene==='menu'){dress();return} const k=Math.min(1.6,Math.max(1,devicePixelRatio||1),2400/Math.max(innerWidth,innerHeight)); fit();dress();bakeStart(Math.round(innerWidth*k),Math.round(innerHeight*k),TEST?+(Q.get('n')||12):20);bakeT=performance.now();if(TEST)while(BK.on)bakeStep(); };
-function scene(n){ G.scene=n; cv.hidden=n==='menu'; if(n==='menu'){ cols=4;rows=2;target=null;BK.on=false;$('bg').hidden=false;} else {$('bg').hidden=true;buildWorld(SEED+G.lv*31+cols)} bake(); }
+let bakeT=0; const bake=()=>{ if(G.scene==='menu'){dress();return} const k=Math.min(Math.max(1,STEPS[qi][0]),1.4,Math.max(1,devicePixelRatio||1),2000/Math.max(innerWidth,innerHeight)); fit();dress();bakeStart(Math.round(innerWidth*k),Math.round(innerHeight*k),TEST?+(Q.get('n')||12):NIGHT?18:15);bakeT=performance.now();if(TEST)while(BK.on)bakeStep(); };
+function scene(n){ G.scene=n; if(n==='menu')cv.hidden=true; if(n==='menu'){ cols=4;rows=2;target=null;BK.on=false;$('bg').hidden=false;} else {if(TEST){cv.hidden=false;$('bg').hidden=true}buildWorld(SEED+G.lv*31+cols)} bake(); }
 const save=lv=>{try{localStorage.sharkLv=lv}catch{}}, saved=()=>{try{const l=+localStorage.sharkLv;return LEVELS[l]?l:0}catch{return 0}};
 const hint=lv=>lv===0?'Веди пальчиком, акула поплывёт за ним':lv===1?'Осторожно, морской ёж! Щит спасает на 5 секунд'.replace('5',SHIELD):lv===2?'Осторожно, медуза! Не трогай её':`Рыбок: ${LEVELS[lv].fish}, препятствий: ${LEVELS[lv].jelly+LEVELS[lv].urchin}`;
 let goLv=null; // уровень, который ждёт, пока доделаются кораллы
@@ -101,12 +103,15 @@ function draw(){ pose(); if(G.scene==='menu')return; const s=G.shark,menu=false,
   const li=menu?[[cols/2,.9,1.3,2.2,[.5,1,1.3]]]:[[s.x,.75,s.y,G.shield?2.1:1.7,G.shield?[1.7,1.35,.6]:[.55,1.05,1.3]],...G.jelly.map(j=>[j.x,.45,j.y,1.3,[.9,.25,1.3]])]; if(!act.length)act.push({x:cols/2,y:-9,z:1,r:.1});
   render(t,{hurt:G.hurt*.5,shake:k?[Math.sin(t*61)*k,Math.sin(t*73)*k]:null,actors:act,lights:li,wob:calm?0:menu?.0009:.0007}); }
 function tick(dt){ G.t+=dt;G.hurt=Math.max(0,G.hurt-dt*1.6);G.shake=Math.max(0,G.shake-dt); if(G.mode==='play')update(dt); for(const q of pops){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=.96;q.vz*=.96;q.l-=dt*1.1}for(let i=pops.length;i--;)if(pops[i].l<=0)pops.splice(i,1); }
+// счётчик скорости: включается в настройках
+const GPU=(()=>{try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)).replace(/^ANGLE \(|\)$/g,'').replace(/Direct3D.*|OpenGL.*/,'').slice(0,60)}catch{return'?'}})(), SOFT=/swiftshader|llvmpipe|basic render|software/i.test(GPU);
+let mN=0,mT=0,mW=0; function meter(ms){ if(!opt.fps)return; mN++;mT+=ms;mW=Math.max(mW,ms); if(mT<700)return; $('fps').textContent=`${Math.round(1000*mN/mT)} к/с, худший кадр ${Math.round(mW)} мс\nкартинка ${qi+1} из ${STEPS.length}, ${cv.width}×${cv.height}\n${GPU}${SOFT?'\nВидеокарта в браузере выключена!':''}`;mN=mT=mW=0 }
 let last=0, dirty=0; const redraw=()=>{dirty=3};
 function frame(now){ const raw=now-last,dt=Math.min(.04,raw/1000||.016);last=now;
   if(!prepDone&&G.scene==='menu')prepare(goLv===null?3:28); if(goLv!==null&&prepDone&&now-goT>120)begin();
-  if(BK.on){bakeStep();dirty=2;if(BK.on&&BK.i>=8&&performance.now()-bakeT>2200)bakeEnd();if(!BK.on)cv.classList.remove('dim')}
-  if(G.mode==='load'&&!BK.on&&G.scene==='level'&&performance.now()-G.loadT>900)ready();
-  if(G.scene==='level'){ const live=G.mode==='play'||G.mode==='load'||!MENU()&&G.mode!=='pause'; if(live||dirty>0){dirty--;tick(live&&!(BK.on&&G.mode==='play')?dt:0);if(!lost)draw()} knob(); if(G.mode==='play')watch(raw) } // под меню и паузой картинка стоит, процессор отдыхает
+  if(BK.on){bakeStep();dirty=3;if(BK.on&&BK.i>=9&&performance.now()-bakeT>1300)bakeEnd();if(!BK.on){cv.hidden=false;$('bg').hidden=true;cv.classList.remove('dim')}}
+  if(G.mode==='load'&&!BK.on&&G.scene==='level'&&performance.now()-G.loadT>800)ready();
+  if(G.scene==='level'&&!BK.on){ const live=G.mode==='play'||G.mode==='load'||!MENU()&&G.mode!=='pause'; if(live||dirty>0){dirty--;tick(live?dt:0);if(!lost)draw()} knob(); if(G.mode==='play')watch(raw) } meter(raw); // под меню и паузой картинка стоит, процессор отдыхает
   music(); requestAnimationFrame(frame); }
 
 // ---------- экран, кнопки, звук ----------
@@ -125,7 +130,7 @@ function pause(){ if(G.mode==='play'&&!G.won&&G.lives>0)paused();else if(G.mode=
 let kn=''; function knob(){ // кнопка щита: светится, пока щит работает, потом заряжается по кругу
   if(G.scene==='menu')return; const on=G.shield>0,p=on?G.shield/SHIELD:1-G.cool/SHIELD_WAIT,q=Math.round(p*60),n=on?Math.ceil(G.shield):G.cool?Math.ceil(G.cool):0,k=on+'|'+q; if(k===kn)return;kn=k; const b=$('shield');b.style.setProperty('--p',q/60);b.className=on?'on':G.cool?'wait':'';$('shn').textContent=n||'';b.setAttribute('aria-label',on?'Щит работает':G.cool?'Щит заряжается':'Включить щит'); }
 function hud(){ $('lives').innerHTML=Array.from({length:LIVES},(_,i)=>`<svg viewBox="0 0 24 24" class="${i<G.lives?'':'off'}"><path d="M12 21C-6 10 5-1 12 6c7-7 18 4 0 15Z"/></svg>`).join('');$('lives').setAttribute('aria-label','Жизни: '+G.lives);$('cnt').textContent=G.fish.filter(f=>!f.eat).length;$('lvl').textContent='Уровень '+(G.lv+1); }
-let AC,out,mus,sea,beat=0,nextT=0,nextB=0; const opt={music:true,sfx:true,pic:'auto'}; try{if(localStorage.sharkMute==='1')opt.music=opt.sfx=false;Object.assign(opt,JSON.parse(localStorage.sharkOpt||'{}'))}catch{}
+let AC,out,mus,sea,beat=0,nextT=0,nextB=0; const opt={music:true,sfx:true,pic:'auto',fps:false}; try{if(localStorage.sharkMute==='1')opt.music=opt.sfx=false;Object.assign(opt,JSON.parse(localStorage.sharkOpt||'{}'))}catch{}
 function audio(){ // включается от первого касания: так требует iPad
   if(!AC){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} AC=new(window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=0;const cp=AC.createDynamicsCompressor();out.connect(cp).connect(AC.destination);mus=AC.createGain();mus.gain.value=.5;mus.connect(out);
     const e=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter();e.delayTime.value=.36;fb.gain.value=.38;lp.frequency.value=1500;mus.connect(e);e.connect(lp).connect(fb).connect(e);lp.connect(out); // подводное эхо
@@ -158,13 +163,13 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;setTimeo
 function buildMenu(){ const B=(p,html,k,f,l)=>{const b=document.createElement('button');b.innerHTML=html;b.dataset.k=k;if(l)b.setAttribute('aria-label',l);b.onclick=f;$(p).append(b)};
   for(const k of Object.keys(SHARKS))B('skins',`<img src="img/shark-${k}.webp" alt="">`,k,()=>choice(k,look2.night),SHARKS[k][0]+' акула');
   B('worlds','День',false,()=>choice(look2.skin,false));B('worlds','Ночь',true,()=>choice(look2.skin,true));
-  for(const [p,k] of [['oMusic','music'],['oSfx','sfx']])for(const [n,v] of [['Вкл',true],['Выкл',false]])B(p,n,v,()=>setOpt(k,v));
+  for(const [p,k] of [['oMusic','music'],['oSfx','sfx'],['oFps','fps']])for(const [n,v] of [['Вкл',true],['Выкл',false]])B(p,n,v,()=>setOpt(k,v));
   for(const [n,v] of [['Сама решит','auto'],['Красивая','high'],['Быстрая','low']])B('oPic',n,v,()=>setOpt('pic',v)); marks(); }
-const marks=()=>{for(const [p,v] of [['skins',look2.skin],['worlds',look2.night],['oMusic',opt.music],['oSfx',opt.sfx],['oPic',opt.pic]])for(const b of $(p).children)b.setAttribute('aria-pressed',b.dataset.k===String(v))};
+const marks=()=>{$('fps').hidden=!opt.fps;for(const [p,v] of [['skins',look2.skin],['worlds',look2.night],['oMusic',opt.music],['oSfx',opt.sfx],['oPic',opt.pic],['oFps',opt.fps]])for(const b of $(p).children)b.setAttribute('aria-pressed',b.dataset.k===String(v))};
 function setOpt(k,v){ opt[k]=v; try{localStorage.sharkOpt=JSON.stringify(opt);localStorage.removeItem('sharkMute')}catch{} if(k==='pic')usePic();marks();sound('tap');if(AC)audio(); }
-function usePic(){ if(Q.has('q'))return; autoQ=opt.pic==='auto'; if(!autoQ)setQ(opt.pic==='high'?0:3) }
+function usePic(){ if(Q.has('q'))return; autoQ=opt.pic==='auto'; if(!autoQ)setQ(opt.pic==='high'?0:4) }
 function choice(k,n,quiet){ const nk=k!==look2.skin||!sharkM,nn=n!==NIGHT; look2={skin:k,night:n};NIGHT=n; if(nk)skin(k); if(nn&&!quiet){if(G.scene==='level')cv.classList.add('dim');bake()}else dress(); marks();$('stage').classList.toggle('night',n); if(MENU())cast();redraw(); if(!quiet){sound('tap');try{localStorage.sharkLook3=k+' '+(n?1:0)}catch{}} }
-let rt=0; const resized=()=>{ setQ(qi); if(G.scene==='level'&&cols!==rows&&(innerWidth>innerHeight)!==(cols>rows)){flip();scene('level')}else bake(); if(MENU())cast();redraw() };
+let rt=0; const resized=()=>{ setQ(qi); if(!TEST&&G.scene==='level')cv.hidden=true; if(G.scene==='level'&&cols!==rows&&(innerWidth>innerHeight)!==(cols>rows)){flip();scene('level')}else bake(); if(MENU())cast();redraw() };
 function boot(d){ let l=[];try{l=(localStorage.sharkLook3||'').split(' ')}catch{} buildMenu();setQ(qi);usePic(); const k=Q.get('skin')||l[0]; choice(SHARKS[k]?k:'blue',Q.has('night')||l[1]==='1',true);
   if(LEVELS[d?.lv]&&d.lv)save(d.lv); home(); $('load').hidden=true;$('go').hidden=$('more').hidden=false; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resized,150)}); if(!TEST){requestAnimationFrame(frame);setTimeout(()=>{for(const a of['day','night'])for(const b of 'wh')new Image().src=`img/menu-${a}-${b}.webp`},1500)} }
 const hot=window.claude?.hot; hot?.snapshot?.(()=>({lv:saved()})); setTimeout(()=>hot?.ready?hot.ready(boot):boot(hot?.data),30);

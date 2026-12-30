@@ -66,6 +66,7 @@ h1{font:400 clamp(32px,8vw,52px)/1.05 "Dela Gothic One",Rubik,sans-serif;margin:
 @media(max-width:430px){header{padding:10px}#lvl{display:none}#lives svg{width:26px}}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}#sea{touch-action:none}
 header{padding-top:max(14px,env(safe-area-inset-top))}#card{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+#fps{position:absolute;left:8px;bottom:8px;z-index:5;margin:0;padding:6px 10px;border-radius:10px;background:#001824d0;font:500 13px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre-wrap;max-width:90vw}
 /* мультик на экранах с кнопками: --u это длина акулы */
 #hero{position:relative}#cast{position:absolute;left:50%;top:50%;width:0;height:0;--u:300px}
 #cast>div{position:absolute;will-change:transform;animation:bob 1.6s ease-in-out infinite alternate}.win{width:100%;height:100%;overflow:hidden}.win img{display:block;max-width:none}
@@ -92,6 +93,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))}#card{padding-bottom:max(2
     <button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </header>
   <div id="intro" hidden><b id="in1">Уровень 1</b><span id="in2"></span></div>
+  <pre id="fps" hidden></pre>
   <div id="card">
     <h1 id="ttl">Акула в лабиринте</h1>
     <div id="hero" aria-hidden="true"><div id="cast"><div class="sh"><div class="win"><img id="cS" alt=""></div></div><div class="fi f0"><div class="win"><img id="cF0" alt=""></div></div><div class="fi f1"><div class="win"><img id="cF1" alt=""></div></div><div class="fi f2"><div class="win"><img id="cF2" alt=""></div></div></div></div>
@@ -107,6 +109,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))}#card{padding-bottom:max(2
       <span>Музыка</span><div class="row txt" id="oMusic" role="group" aria-label="Музыка"></div>
       <span>Звуки</span><div class="row txt" id="oSfx" role="group" aria-label="Звуки"></div>
       <span>Картинка</span><div class="row txt" id="oPic" role="group" aria-label="Качество картинки"></div>
+      <span>Счётчик</span><div class="row txt" id="oFps" role="group" aria-label="Счётчик скорости"></div>
     </div>
     <p id="load">Наполняем море водой…</p>
     <button id="go" hidden>Играть</button>
